@@ -1,0 +1,23 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node (not used, but just in case)
+node_modules/
+package-lock.json
+
+# Build artifacts
+dist/
+build/
+
+# Environment
+.env
+.env.local

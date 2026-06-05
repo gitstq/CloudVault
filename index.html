@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CloudVault - A lightweight, zero-dependency, client-side password manager">
+    <meta name="theme-color" content="#0EA5E9">
+    <title>CloudVault - Password Manager</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Favicon (inline SVG) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+
+    <!-- ==================== Toast Container ==================== -->
+    <div id="toast-container"></div>
+
+    <!-- ==================== Loading Overlay ==================== -->
+    <div id="loading-overlay" class="loading-overlay hidden"></div>
+
+    <!-- ==================== Modal ==================== -->
+    <div id="modal-overlay" class="hidden">
+        <div id="modal-box">
+            <div id="modal-header">
+                <h3 id="modal-title"></h3>
+                <button id="modal-close" onclick="UIModule.hideModal()">&times;</button>
+            </div>
+            <div id="modal-body"></div>
+            <div id="modal-footer">
+                <button id="modal-cancel" class="btn btn-secondary"></button>
+                <button id="modal-confirm" class="btn btn-primary"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Setup View (First-time) ==================== -->
+    <div id="view-setup" class="view hidden">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-logo">
+                    <span class="auth-logo-icon">🔐</span>
+                    <div class="auth-logo-text">CloudVault</div>
+                    <div class="auth-logo-sub">Secure Password Manager</div>
+                </div>
+                <h2 style="font-size:20px;font-weight:600;margin-bottom:8px;color:var(--text-primary)">Create Master Password</h2>
+                <p style="font-size:14px;color:var(--text-secondary);margin-bottom:24px">
+                    This password will be used to encrypt and protect all your data. It cannot be recovered if lost.
+                </p>
+                <div class="form-group">
+                    <label class="form-label">Master Password</label>
+                    <input type="password" id="setup-password" class="form-input" placeholder="At least 8 characters" autocomplete="new-password">
+                    <div id="setup-strength" style="margin-top:8px"></div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" id="setup-confirm" class="form-input" placeholder="Re-enter your master password" autocomplete="new-password">
+                </div>
+                <button class="btn btn-primary w-full mt-4" onclick="App.handleSetup()" style="padding:12px">
+                    Create Vault
+                </button>
+                <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:16px">
+                    Your data is encrypted locally and never leaves your browser.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Login View ==================== -->
+    <div id="view-login" class="view hidden">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-logo">
+                    <span class="auth-logo-icon">🔐</span>
+                    <div class="auth-logo-text">CloudVault</div>
+                    <div class="auth-logo-sub">Secure Password Manager</div>
+                </div>
+                <h2 style="font-size:20px;font-weight:600;margin-bottom:8px;color:var(--text-primary)">Unlock Vault</h2>
+                <p style="font-size:14px;color:var(--text-secondary);margin-bottom:24px">
+                    Enter your master password to access your vault.
+                </p>
+                <div class="form-group">
+                    <label class="form-label">Master Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="Enter your master password" autocomplete="current-password" onkeydown="if(event.key==='Enter')App.handleLogin()">
+                </div>
+                <button class="btn btn-primary w-full mt-4" onclick="App.handleLogin()" style="padding:12px">
+                    Unlock
+                </button>
+                <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:16px">
+                    All data is stored locally on your device.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Main App View ==================== -->
+    <div id="view-app" class="view hidden">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="app-logo">
+                <span class="app-logo-icon">🔐</span>
+                <span>CloudVault</span>
+            </div>
+            <div class="header-actions">
+                <button class="btn-icon" id="theme-toggle" onclick="UIModule.toggleTheme()" title="Toggle theme">🌙</button>
+                <button class="btn-icon" onclick="App.manualLock()" title="Lock vault">🔒</button>
+            </div>
+        </header>
+
+        <!-- Layout: Sidebar + Main Content -->
+        <div class="app-layout">
+            <!-- Sidebar -->
+            <nav class="sidebar">
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Navigation</div>
+                    <div id="sidebar-nav">
+                        <button class="sidebar-item active" onclick="App.showEntriesView()">
+                            <span class="item-icon">🔐</span>
+                            <span>All Items</span>
+                        </button>
+                        <button class="sidebar-item" onclick="App.filterFavorites()">
+                            <span class="item-icon">⭐</span>
+                            <span>Favorites</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Categories</div>
+                    <div id="sidebar-categories"></div>
+                </div>
+                <div class="sidebar-section">
+                    <div class="sidebar-title">Tools</div>
+                    <button class="sidebar-item" onclick="App.showGeneratorView()">
+                        <span class="item-icon">🔑</span>
+                        <span>Password Generator</span>
+                    </button>
+                    <button class="sidebar-item" onclick="App.showSettingsView()">
+                        <span class="item-icon">⚙️</span>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Main Content Area -->
+            <main class="main-content" id="main-content">
+                <!-- Dynamic content rendered by App module -->
+            </main>
+        </div>
+    </div>
+
+    <!-- ==================== Scripts (order matters) ==================== -->
+    <script src="js/crypto.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/generator.js"></script>
+    <script src="js/vault.js"></script>
+    <script src="js/import-export.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+</html>
